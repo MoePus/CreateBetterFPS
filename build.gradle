@@ -31,6 +31,7 @@ repositories {
         url "https://maven.neoforged.net/releases/"
     }
     maven { url = "https://mvn.devos.one/snapshots" } // Registrate
+    maven { url = "https://maven.caffeinemc.net/releases" }
 }
 
 base {
@@ -124,7 +125,9 @@ dependencies {
     runtimeOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}")
     implementation("com.tterrag.registrate:Registrate:${registrate_version}")
 
-    implementation ("maven.modrinth:sodium:mc${minecraft_version}-${sodium_version}-neoforge")
+    compileOnly "net.caffeinemc:sodium-neoforge-api:${sodium_version}+mc${minecraft_version}"
+    compileOnly "net.caffeinemc:sodium-neoforge-mod:${sodium_version}+mc${minecraft_version}"
+    runtimeOnly "net.caffeinemc:sodium-neoforge:${sodium_version}+mc${minecraft_version}"
     implementation ("maven.modrinth:iris:${iris_version}+${minecraft_version}-neoforge")
 }
 

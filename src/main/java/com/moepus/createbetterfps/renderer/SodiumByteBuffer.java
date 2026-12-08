@@ -298,7 +298,7 @@ public class SodiumByteBuffer implements SuperByteBuffer {
         }
         if (BUFFED_VERTEX == 0) return;
         STACK.push();
-        writer.push(STACK, SCRATCH_BUFFER, BUFFED_VERTEX, format);
+        writer.sodium$push(STACK, SCRATCH_BUFFER, BUFFED_VERTEX, format);
         STACK.pop();
         BUFFER_PTR = SCRATCH_BUFFER;
         BUFFED_VERTEX = 0;
