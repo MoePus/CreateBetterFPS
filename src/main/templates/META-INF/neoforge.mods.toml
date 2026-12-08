@@ -76,7 +76,7 @@ side = "BOTH"
 modId = "sodium"
 type = "required"
 # This version range declares a minimum of the current minecraft version up to but not including the next major version
-versionRange = "[0.6.9,)"
+versionRange = "[0.8.14-beta.1,)"
 ordering = "NONE"
 side = "CLIENT"
 
