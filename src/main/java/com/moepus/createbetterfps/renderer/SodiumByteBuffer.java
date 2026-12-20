@@ -22,9 +22,6 @@ import net.createmod.catnip.render.TemplateMesh;
 import net.createmod.catnip.theme.Color;
 import net.createmod.ponder.mixin.client.accessor.RenderSystemAccessor;
 
-import net.irisshaders.iris.shadows.ShadowRenderer;
-import net.irisshaders.iris.vertices.NormalHelper;
-
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -42,6 +39,7 @@ import java.lang.Math;
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
 public class SodiumByteBuffer implements SuperByteBuffer {
+    private static final boolean IRIS_AVAILABLE = IrisCompat.isAvailable();
     private static final Long2IntMap WORLD_LIGHT_CACHE = new Long2IntOpenHashMap();
 
     private final TemplateMesh template;
@@ -90,7 +88,7 @@ public class SodiumByteBuffer implements SuperByteBuffer {
     // Vertex Buffer
     private static final int BUFFER_VERTEX_COUNT = 48;
     private static final MemoryStack STACK = MemoryStack.create();
-    private static final int BUFFER_SIZE = BUFFER_VERTEX_COUNT * IrisEntityVertex.STRIDE;
+    private static final int BUFFER_SIZE = BUFFER_VERTEX_COUNT * (IRIS_AVAILABLE ? IrisCompat.entityStride() : EntityVertex.STRIDE);
     private static final long SCRATCH_BUFFER = MemoryUtil.nmemAlignedAlloc(64, BUFFER_SIZE);
     private static long BUFFER_PTR = SCRATCH_BUFFER;
     private static int BUFFED_VERTEX = 0;
@@ -332,9 +330,9 @@ public class SodiumByteBuffer implements SuperByteBuffer {
         modelMat.mul(localTransforms);
 
         normalMat.set(transforms.last().normal());
-        Matrix4f sunMat = ShadowRenderer.MODELVIEW;
+        Matrix4f sunMat = IrisCompat.shadowModelView();
 
-        boolean isTerrain = (format == IrisTerrainVertex.FORMAT);
+        boolean isTerrain = IrisCompat.isTerrainFormat(format);
 
         int vertexCount = template.vertexCount();
         for (int i = 0; i < vertexCount; i += 4) {
@@ -373,30 +371,30 @@ public class SodiumByteBuffer implements SuperByteBuffer {
                 uv3.set(template.u(i + 3), template.v(i + 3));
             }
 
-            if (isTerrain) { // IrisTerrainVertex.FORMAT
-                IrisTerrainVertex.write(BUFFER_PTR, pos0.x, pos0.y, pos0.z, 0xffffffff, uv0.x, uv0.y, 0.5f, 0.5f, 0xf000f0, normal, 0xffffffff);
-                BUFFER_PTR += IrisTerrainVertex.STRIDE;
+            if (isTerrain) {
+                IrisCompat.writeTerrainShadow(BUFFER_PTR, pos0.x, pos0.y, pos0.z, uv0.x, uv0.y, normal);
+                BUFFER_PTR += IrisCompat.terrainStride();
 
-                IrisTerrainVertex.write(BUFFER_PTR, pos1.x, pos1.y, pos1.z, 0xffffffff, uv1.x, uv1.y, 0.5f, 0.5f, 0xf000f0, normal, 0xffffffff);
-                BUFFER_PTR += IrisTerrainVertex.STRIDE;
+                IrisCompat.writeTerrainShadow(BUFFER_PTR, pos1.x, pos1.y, pos1.z, uv1.x, uv1.y, normal);
+                BUFFER_PTR += IrisCompat.terrainStride();
 
-                IrisTerrainVertex.write(BUFFER_PTR, pos2.x, pos2.y, pos2.z, 0xffffffff, uv2.x, uv2.y, 0.5f, 0.5f, 0xf000f0, normal, 0xffffffff);
-                BUFFER_PTR += IrisTerrainVertex.STRIDE;
+                IrisCompat.writeTerrainShadow(BUFFER_PTR, pos2.x, pos2.y, pos2.z, uv2.x, uv2.y, normal);
+                BUFFER_PTR += IrisCompat.terrainStride();
 
-                IrisTerrainVertex.write(BUFFER_PTR, pos3.x, pos3.y, pos3.z, 0xffffffff, uv3.x, uv3.y, 0.5f, 0.5f, 0xf000f0, normal, 0xffffffff);
-                BUFFER_PTR += IrisTerrainVertex.STRIDE;
-            } else { // IrisEntityVertex.FORMAT
-                IrisEntityVertex.write(BUFFER_PTR, pos0.x, pos0.y, pos0.z, 0xffffffff, uv0.x, uv0.y, 0.5f, 0.5f, 0xffffffff, 0xf000f0, normal, 0xffffffff);
-                BUFFER_PTR += IrisEntityVertex.STRIDE;
+                IrisCompat.writeTerrainShadow(BUFFER_PTR, pos3.x, pos3.y, pos3.z, uv3.x, uv3.y, normal);
+                BUFFER_PTR += IrisCompat.terrainStride();
+            } else {
+                IrisCompat.writeEntityShadow(BUFFER_PTR, pos0.x, pos0.y, pos0.z, uv0.x, uv0.y, normal);
+                BUFFER_PTR += IrisCompat.entityStride();
 
-                IrisEntityVertex.write(BUFFER_PTR, pos1.x, pos1.y, pos1.z, 0xffffffff, uv1.x, uv1.y, 0.5f, 0.5f, 0xffffffff, 0xf000f0, normal, 0xffffffff);
-                BUFFER_PTR += IrisEntityVertex.STRIDE;
+                IrisCompat.writeEntityShadow(BUFFER_PTR, pos1.x, pos1.y, pos1.z, uv1.x, uv1.y, normal);
+                BUFFER_PTR += IrisCompat.entityStride();
 
-                IrisEntityVertex.write(BUFFER_PTR, pos2.x, pos2.y, pos2.z, 0xffffffff, uv2.x, uv2.y, 0.5f, 0.5f, 0xffffffff, 0xf000f0, normal, 0xffffffff);
-                BUFFER_PTR += IrisEntityVertex.STRIDE;
+                IrisCompat.writeEntityShadow(BUFFER_PTR, pos2.x, pos2.y, pos2.z, uv2.x, uv2.y, normal);
+                BUFFER_PTR += IrisCompat.entityStride();
 
-                IrisEntityVertex.write(BUFFER_PTR, pos3.x, pos3.y, pos3.z, 0xffffffff, uv3.x, uv3.y, 0.5f, 0.5f, 0xffffffff, 0xf000f0, normal, 0xffffffff);
-                BUFFER_PTR += IrisEntityVertex.STRIDE;
+                IrisCompat.writeEntityShadow(BUFFER_PTR, pos3.x, pos3.y, pos3.z, uv3.x, uv3.y, normal);
+                BUFFER_PTR += IrisCompat.entityStride();
             }
             BUFFED_VERTEX += 4;
             flush(writer, false, format);
@@ -414,7 +412,7 @@ public class SodiumByteBuffer implements SuperByteBuffer {
         Matrix3f localNormalTransforms = transforms.last().normal();
         normalMat.mul(localNormalTransforms);
 
-        boolean isTerrain = (format == IrisTerrainVertex.FORMAT);
+        boolean isTerrain = IrisCompat.isTerrainFormat(format);
         boolean isPerspectiveProjection = isPerspectiveProjection();
 
         int vertexCount = template.vertexCount();
@@ -446,7 +444,7 @@ public class SodiumByteBuffer implements SuperByteBuffer {
             pos3.set(template.x(i + 3), template.y(i + 3), template.z(i + 3)).mulPosition(modelMat);
 
             int normal = NormI8.pack(nx, ny, nz);
-            int tangent = NormalHelper.computeTangent(nx, ny, nz, pos0.x, pos0.y, pos0.z, uv0.x, uv0.y, pos1.x, pos1.y, pos1.z, uv1.x, uv1.y, pos2.x, pos2.y, pos2.z, uv2.x, uv2.y);
+            int tangent = IrisCompat.computeTangent(nx, ny, nz, pos0.x, pos0.y, pos0.z, uv0.x, uv0.y, pos1.x, pos1.y, pos1.z, uv1.x, uv1.y, pos2.x, pos2.y, pos2.z, uv2.x, uv2.y);
 
             if (spriteShiftFunc != null) {
                 spriteShiftFunc.shift(template.u(i), template.v(i), shiftOutput);
@@ -497,18 +495,18 @@ public class SodiumByteBuffer implements SuperByteBuffer {
                 light3 = SuperByteBuffer.maxLight(light3, getLight(float3));
             }
 
-            if (isTerrain) { // IrisTerrainVertex.FORMAT
-                IrisTerrainVertex.write(BUFFER_PTR, pos0.x, pos0.y, pos0.z, color0, uv0.x, uv0.y, mid_u, mid_v, light0, normal, tangent);
-                BUFFER_PTR += IrisTerrainVertex.STRIDE;
+            if (isTerrain) {
+                IrisCompat.writeTerrain(BUFFER_PTR, pos0.x, pos0.y, pos0.z, color0, uv0.x, uv0.y, mid_u, mid_v, light0, normal, tangent);
+                BUFFER_PTR += IrisCompat.terrainStride();
 
-                IrisTerrainVertex.write(BUFFER_PTR, pos1.x, pos1.y, pos1.z, color1, uv1.x, uv1.y, mid_u, mid_v, light1, normal, tangent);
-                BUFFER_PTR += IrisTerrainVertex.STRIDE;
+                IrisCompat.writeTerrain(BUFFER_PTR, pos1.x, pos1.y, pos1.z, color1, uv1.x, uv1.y, mid_u, mid_v, light1, normal, tangent);
+                BUFFER_PTR += IrisCompat.terrainStride();
 
-                IrisTerrainVertex.write(BUFFER_PTR, pos2.x, pos2.y, pos2.z, color2, uv2.x, uv2.y, mid_u, mid_v, light2, normal, tangent);
-                BUFFER_PTR += IrisTerrainVertex.STRIDE;
+                IrisCompat.writeTerrain(BUFFER_PTR, pos2.x, pos2.y, pos2.z, color2, uv2.x, uv2.y, mid_u, mid_v, light2, normal, tangent);
+                BUFFER_PTR += IrisCompat.terrainStride();
 
-                IrisTerrainVertex.write(BUFFER_PTR, pos3.x, pos3.y, pos3.z, color3, uv3.x, uv3.y, mid_u, mid_v, light3, normal, tangent);
-                BUFFER_PTR += IrisTerrainVertex.STRIDE;
+                IrisCompat.writeTerrain(BUFFER_PTR, pos3.x, pos3.y, pos3.z, color3, uv3.x, uv3.y, mid_u, mid_v, light3, normal, tangent);
+                BUFFER_PTR += IrisCompat.terrainStride();
             } else { // IrisEntityVertex.FORMAT
                 int overlay0, overlay1, overlay2, overlay3;
                 if (hasCustomOverlay) {
@@ -519,17 +517,17 @@ public class SodiumByteBuffer implements SuperByteBuffer {
                     overlay2 = template.overlay(i + 2);
                     overlay3 = template.overlay(i + 3);
                 }
-                IrisEntityVertex.write(BUFFER_PTR, pos0.x, pos0.y, pos0.z, color0, uv0.x, uv0.y, mid_u, mid_v, overlay0, light0, normal, tangent);
-                BUFFER_PTR += IrisEntityVertex.STRIDE;
+                IrisCompat.writeEntity(BUFFER_PTR, pos0.x, pos0.y, pos0.z, color0, uv0.x, uv0.y, mid_u, mid_v, overlay0, light0, normal, tangent);
+                BUFFER_PTR += IrisCompat.entityStride();
 
-                IrisEntityVertex.write(BUFFER_PTR, pos1.x, pos1.y, pos1.z, color1, uv1.x, uv1.y, mid_u, mid_v, overlay1, light1, normal, tangent);
-                BUFFER_PTR += IrisEntityVertex.STRIDE;
+                IrisCompat.writeEntity(BUFFER_PTR, pos1.x, pos1.y, pos1.z, color1, uv1.x, uv1.y, mid_u, mid_v, overlay1, light1, normal, tangent);
+                BUFFER_PTR += IrisCompat.entityStride();
 
-                IrisEntityVertex.write(BUFFER_PTR, pos2.x, pos2.y, pos2.z, color2, uv2.x, uv2.y, mid_u, mid_v, overlay2, light2, normal, tangent);
-                BUFFER_PTR += IrisEntityVertex.STRIDE;
+                IrisCompat.writeEntity(BUFFER_PTR, pos2.x, pos2.y, pos2.z, color2, uv2.x, uv2.y, mid_u, mid_v, overlay2, light2, normal, tangent);
+                BUFFER_PTR += IrisCompat.entityStride();
 
-                IrisEntityVertex.write(BUFFER_PTR, pos3.x, pos3.y, pos3.z, color3, uv3.x, uv3.y, mid_u, mid_v, overlay3, light3, normal, tangent);
-                BUFFER_PTR += IrisEntityVertex.STRIDE;
+                IrisCompat.writeEntity(BUFFER_PTR, pos3.x, pos3.y, pos3.z, color3, uv3.x, uv3.y, mid_u, mid_v, overlay3, light3, normal, tangent);
+                BUFFER_PTR += IrisCompat.entityStride();
             }
             BUFFED_VERTEX += 4;
             flush(writer, false, format);
@@ -782,7 +780,7 @@ public class SodiumByteBuffer implements SuperByteBuffer {
     }
 
     boolean isShadowPass() {
-        return ShadowRenderer.ACTIVE;
+        return IRIS_AVAILABLE && IrisCompat.isShadowPass();
     }
 
     public boolean renderIntoSodium(PoseStack input, VertexConsumer builder) {
@@ -790,8 +788,8 @@ public class SodiumByteBuffer implements SuperByteBuffer {
         if (writer == null) return false;
         if (builder instanceof BufferBuilder bb) {
             VertexFormatDescription format = VertexFormatRegistry.instance().get(((BufferBuilderAccessor)bb).getFormat());
-            if (format == IrisTerrainVertex.FORMAT || format == IrisEntityVertex.FORMAT) {
-                if (!isShadowPass()) {
+            if (IRIS_AVAILABLE && IrisCompat.isIrisFormat(format)) {
+                if (!IrisCompat.isShadowPass()) {
                     IrisRenderInto(input, writer, format);
                 } else {
                     IrisRenderShadowInto(input, writer, format);
